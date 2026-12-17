@@ -12,6 +12,28 @@ jobs:
           unzip -o AURA_Android_GitHub.zip
           if [ -d "AURA_Android_GitHub" ]; then cp -rf AURA_Android_GitHub/* .; fi
 
+      - name: Fix Kotlin quote bug
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+
+          bad = 'replace(""", "")'
+          good = 'replace("\\"", "")'
+
+          for p in Path(".").rglob("MainActivity.kt"):
+              text = p.read_text(encoding="utf-8")
+              count = text.count(bad)
+              if count:
+                  text = text.replace(bad, good)
+                  p.write_text(text, encoding="utf-8")
+                  print(f"Patched {count} occurrence(s) in {p}")
+              else:
+                  print(f"Pattern not found in {p}")
+              for i, line in enumerate(text.splitlines(), 1):
+                  if '"""' in line:
+                      print(f"Remaining triple quote at {p}:{i}: {line}")
+          EOF
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
